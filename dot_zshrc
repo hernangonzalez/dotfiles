@@ -124,8 +124,8 @@ export PATH="/opt/homebrew/opt/sqlite/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 eval "$(mise activate zsh)"
 
-# Ghostty CLI (app lives in ~/Applications, so it's not on PATH by default)
-[[ -n "$GHOSTTY_BIN_DIR" ]] && export PATH="$GHOSTTY_BIN_DIR:$PATH"
+# Rex: new sessions start in ~/Developer (only when launched at $HOME, so splits keep their cwd)
+[[ "$TERM_PROGRAM" == rex && "$PWD" == "$HOME" ]] && cd ~/Developer
 
 
 
@@ -139,3 +139,6 @@ source <(fzf --zsh)
 
 # zoxide: `z <partial>` jumps to frecent dirs, `zi` for interactive
 eval "$(zoxide init zsh)"
+
+# kimi-code
+export PATH="$HOME/.kimi-code/bin:$PATH"
