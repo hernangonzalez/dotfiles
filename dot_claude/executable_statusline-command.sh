@@ -1,17 +1,15 @@
 #!/bin/bash
 # Status line:
-#   Model · effort · ▰▰▱▱ ctx% │ repo/sub/dir │ branch │ ✎prompt +ctx →out 🧠think% 🔧tools
-# The last section describes the latest prompt only (see turn stats below).
+#   Model · effort · ▰▰▱▱ ctx% │ repo/sub/dir │ branch
 input=$(cat)
 
 # One jq call for all fields (tab-separated)
-IFS=$'\t' read -r model dir effort used transcript < <(
+IFS=$'\t' read -r model dir effort used < <(
   echo "$input" | jq -r '[
     .model.display_name // "?",
     (.workspace.current_dir // .cwd // ""),
     (.effort.level // "-"),
-    (.context_window.used_percentage // -1),
-    (.transcript_path // "")
+    (.context_window.used_percentage // -1)
   ] | @tsv'
 )
 
@@ -74,60 +72,5 @@ out+="$SEP"$(printf '%b%s%b' "$DIM" "$path" "$R")
 # --- Branch ---
 branch=$(git -C "$dir" branch --show-current 2>/dev/null)
 [ -n "$branch" ] && out+="$SEP"$(printf '%b%s%b' "$DIM" "$branch" "$R")
-
-# --- Turn stats for the latest prompt, from the transcript ---
-#   ✎  prompt size: its text at ~4 chars/token (estimate)
-#   +  what that prompt actually added to the context: input tokens of the first
-#      response minus everything the context held after the previous response
-#      (picks up images, pasted files, reminders, hook output)
-#   →  output tokens across every response to the prompt
-#   🧠 share of that output spent thinking. Thinking text is redacted in the
-#      transcript, so it is output minus visible text and tool input at ~4 chars/token
-#   🔧 tool calls made for the prompt
-# A response is split over several lines sharing a message id, each carrying
-# the same usage, so output is counted once per id.
-prompt=-1; added=-1; out_tok=0; think=-1; tools=0
-if [ -f "$transcript" ]; then
-  IFS=$'\t' read -r prompt added out_tok think tools < <(
-    jq -rn '
-      def is_prompt:
-        .type == "user" and .isMeta != true and
-        (.message.content | if type == "string" then (startswith("<local-command-") | not)
-         else (any(.[]?; .type == "tool_result") | not) and any(.[]?; .type == "text") end);
-      reduce (inputs | select(.isSidechain != true)) as $e (
-        {ctx: 0, base: 0, prompt: -1, first: null, out: 0, vis: 0, tools: 0, seen: {}};
-        if ($e | is_prompt) then
-          .base = .ctx | .first = null | .out = 0 | .vis = 0 | .tools = 0 | .seen = {}
-          | .prompt = ($e.message.content
-              | if type == "string" then length else [.[] | select(.type == "text") | .text | length] | add end)
-        elif $e.type == "assistant" and $e.message.usage != null then
-          $e.message.usage as $u
-          | ($u.input_tokens + ($u.cache_read_input_tokens // 0) + ($u.cache_creation_input_tokens // 0)) as $in
-          | .first //= $in
-          | (if .seen[$e.message.id] then . else .out += $u.output_tokens | .seen[$e.message.id] = true end)
-          | .ctx = $in + $u.output_tokens
-          | reduce ($e.message.content[]?) as $c (.;
-              if $c.type == "text" then .vis += ($c.text | length)
-              elif $c.type == "tool_use" then .tools += 1 | .vis += ($c.input | tojson | length)
-              else . end)
-        else . end)
-      | [(if .prompt < 0 then -1 else .prompt / 4 | ceil end),
-         (if .first == null then -1 else .first - .base end),
-         .out,
-         (if .out > 0 then ([.out - .vis / 4, 0] | max) * 100 / .out | round else -1 end),
-         .tools]
-      | @tsv' "$transcript" 2>/dev/null
-  )
-fi
-
-# Each item hidden until it has a value (e.g. + appears with the first response)
-stats=()
-[ "${prompt:--1}" -ge 0 ] && stats+=("✎$(human "$prompt")")
-[ "${added:--1}" -ge 0 ]  && stats+=("+$(human "$added")")
-[ "${out_tok:-0}" -gt 0 ] && stats+=("→$(human "$out_tok")")
-[ "${think:--1}" -ge 0 ]  && stats+=("🧠$think%")
-[ "${tools:-0}" -gt 0 ]   && stats+=("🔧$tools")
-
-[ ${#stats[@]} -gt 0 ] && out+="$SEP"$(printf '%b%s%b' "$DIM" "${stats[*]}" "$R")
 
 printf '%s' "$out"
