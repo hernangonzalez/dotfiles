@@ -27,7 +27,7 @@ rex run -c /abs/repo --label review-r2 --focus=false -- \
 
 - `--permission-mode auto` always (acceptEdits still prompts for every command).
 - Model per task: **opus** for architecture, contracts, reviews and hard judgment; **sonnet** for well-specified implementation; **haiku** for mechanical chores.
-- With no `-s`, `rex run` uses the session that holds your own pane, which is right for a worker starting a child. An orchestrator starting fresh work makes a dedicated session first (`rex new`) and passes `-s <session-id>`.
+- Start agents in the session that holds your own pane: no `-s`, no `rex new`. One project, one session, with the orchestrator and its agent tabs side by side. Make a new session only when Hernan asks for one.
 - Write each `rex run` line out in full. Don't build them in a zsh loop (`set -- $x` doesn't split words there), and don't inline the brief with `$(cat …)` (it reaches the agent as just the file name).
 - Target sessions by **ID**, not label: agents rename their sessions.
 
