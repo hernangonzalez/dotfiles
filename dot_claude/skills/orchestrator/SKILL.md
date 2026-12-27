@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Use before any dispatch with the Agent tool, and whenever work goes to another agent — a code reviewer, an implementer, parallel tasks, a plan's workers — in any project. Applies even when a brief or another skill (requesting-code-review, subagent-driven-development, dispatching-parallel-agents) already says how to dispatch, and to workers that need their own child agents.
+description: Use before running a long or ongoing shell command (dev server, log tail, build, full test run, install, deploy, anything likely over 30 seconds or about to be backgrounded), before any dispatch with the Agent tool, and whenever work goes to another agent — a code reviewer, an implementer, parallel tasks, a plan's workers — in any project. Applies even when a brief or another skill (requesting-code-review, subagent-driven-development, dispatching-parallel-agents) already says how to dispatch, and to workers that need their own child agents.
 ---
 
 # Orchestrator
@@ -55,6 +55,22 @@ never through the built-in Agent tool. Close each tab once you've read its repor
 ## Report
 When done write <abs path>/agent-<name>-report.md: <what to include>. Then stop.
 ```
+
+## Shell workers
+
+Long or ongoing shell commands get their own Rex tab too, so Hernan can watch them: dev servers, log tails, builds, full test runs, installs, deploys, anything likely to take over 30 seconds. Use a tab instead of the Bash tool's `run_in_background`. Quick commands (`git status`, searches, file reads) stay in the Bash tool.
+
+```sh
+rex window new "Tests" -c /abs/repo --keep-open --focus=false --json -- npm test
+```
+
+- Save `window_id` and `block_ids[0]` from the JSON.
+- Pipes, loops and `&&` need a shell: `-- zsh -c '...'`. A single quoted string is taken as a program name and exits 127.
+- Commands that end: `rex wait --for 10m <block>` returns the exit code. Then read the output with `rex capture -b <block> --trim`.
+- Servers and tails: don't wait for them to end. Capture the output to confirm they are ready.
+- Success and output read: close the tab with `rex window close <window>`. Leave failures and running servers open, and say so.
+- On the Pi: `rex -S pi …`, creating a session first if `rex -S pi ls` is empty.
+- No `REX_BLOCK` in the environment means this isn't a Rex terminal: use the Bash tool as usual.
 
 ## Following and closing
 
