@@ -124,11 +124,6 @@ export PATH="/opt/homebrew/opt/sqlite/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 eval "$(mise activate zsh)"
 
-# Rex: new sessions start in ~/Developer (only when launched at $HOME, so splits keep their cwd)
-[[ "$TERM_PROGRAM" == rex && "$PWD" == "$HOME" ]] && cd ~/Developer
-
-
-
 # History (set after oh-my-zsh, which caps SAVEHIST at 10000)
 HISTSIZE=100000
 SAVEHIST=100000
